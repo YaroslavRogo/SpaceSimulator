@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#080d1b">
   <meta name="description" content="Учебный симулятор перелётов Хомана и биоэллиптического перехода.">
   <title>Космический перелёт: Хоман vs Биоэллиптика</title>
@@ -46,7 +46,7 @@
           <div class="parameter-inputs">
             <input id="r1-range" type="range"
                    min="5000" max="25000" step="500" value="7000">
-            <input id="r1-number" type="number"
+            <input id="r1-number" type="number" inputmode="numeric"
                    min="5000" max="25000" step="500" value="7000"
                    aria-label="Начальная орбита в километрах">
           </div>
@@ -61,7 +61,7 @@
           <div class="parameter-inputs">
             <input id="r2-range" type="range"
                    min="5000" max="50000" step="500" value="30000">
-            <input id="r2-number" type="number"
+            <input id="r2-number" type="number" inputmode="numeric"
                    min="5000" max="50000" step="500" value="30000"
                    aria-label="Целевая орбита в километрах">
           </div>
@@ -76,7 +76,7 @@
           <div class="parameter-inputs">
             <input id="rb-range" type="range"
                    min="31500" max="200000" step="1000" value="80000">
-            <input id="rb-number" type="number"
+            <input id="rb-number" type="number" inputmode="numeric"
                    min="31500" max="200000" step="1000" value="80000"
                    aria-label="Промежуточная орбита в километрах">
           </div>
