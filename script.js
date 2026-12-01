@@ -93,7 +93,7 @@
     return Math.ceil((Math.max(r1, r2) + 1) / 1000) * 1000;
   }
 
-  function setParameter(name, value, source) {
+  function setParameter(name, value) {
     const range = elements[`${name}Range`];
     const number = elements[`${name}Number`];
 
@@ -118,6 +118,9 @@
       stopAnimation();
       simulation = null;
       elements.results.hidden = true;
+      elements.start.disabled = false;
+      elements.reset.disabled = false;
+      elements.caption.textContent = "СХЕМА ОРБИТ";
       elements.message.textContent =
         "Параметры изменены. Запустите симуляцию повторно.";
       setStatus("ОЖИДАНИЕ", "");
@@ -155,7 +158,7 @@
     const number = elements[`${name}Number`];
 
     range.addEventListener("input", () => {
-      setParameter(name, Number(range.value), "range");
+      setParameter(name, Number(range.value));
     });
 
     number.addEventListener("change", () => {
@@ -163,7 +166,7 @@
       const max = Number(number.max);
       const value = readNumber(number, Number(range.value));
 
-      setParameter(name, clamp(value, min, max), "number");
+      setParameter(name, clamp(value, min, max));
     });
 
     number.addEventListener("keydown", event => {
@@ -354,7 +357,6 @@
   function createStars() {
     stars = [];
 
-    // Звёзды привязаны к текущему размеру холста.
     let seed = Math.round(canvasWidth * 100 + canvasHeight);
 
     function random() {
@@ -379,16 +381,19 @@
       ? simulation.parameters
       : getParameters();
 
+    const isCompact = canvasWidth < 460;
+    const topOffset = isCompact ? 14 : 6;
     const cx = canvasWidth / 2;
-    const cy = canvasHeight / 2;
+    const cy = canvasHeight / 2 + topOffset;
 
     const maxRadius = Math.max(p.r1, p.r2, p.rb);
+    const padding = isCompact ? 26 : 32;
     const availableRadius =
-      Math.max(10, Math.min(canvasWidth, canvasHeight) / 2 - 28);
+      Math.max(10, Math.min(canvasWidth / 2 - padding, canvasHeight / 2 - padding - topOffset));
 
     const scale = availableRadius / maxRadius;
 
-    return { cx, cy, scale, p };
+    return { cx, cy, scale, p, isCompact };
   }
 
   function pointAtRadius(cx, cy, scale, radius, angle) {
@@ -532,48 +537,66 @@
     ctx.fillStyle = COLORS.text;
     ctx.font = "10px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("ЗЕМЛЯ", cx, cy + earthRadius + 15);
+    ctx.fillText("ЗЕМЛЯ", cx, cy + earthRadius + 14);
+  }
+
+  function drawLabelBadge(text, x, y, color, align = "left") {
+    ctx.save();
+    ctx.font = "600 10px system-ui, sans-serif";
+    const metrics = ctx.measureText(text);
+    const padX = 5;
+    const boxW = metrics.width + padX * 2;
+    const boxH = 15;
+
+    let drawX = x;
+    if (align === "center") {
+      drawX = x - boxW / 2;
+    } else if (align === "right") {
+      drawX = x - boxW;
+    }
+
+    drawX = clamp(drawX, 8, canvasWidth - boxW - 8);
+    const drawY = clamp(y - 11, 38, canvasHeight - boxH - 6);
+
+    ctx.fillStyle = "rgba(8, 15, 32, 0.82)";
+    ctx.beginPath();
+    ctx.roundRect(drawX, drawY, boxW, boxH, 4);
+    ctx.fill();
+
+    ctx.fillStyle = color;
+    ctx.textAlign = "left";
+    ctx.fillText(text, drawX + padX, drawY + 11);
+    ctx.restore();
   }
 
   function drawOrbitLabels(cx, cy, scale, p) {
-    const r1Point = pointAtRadius(
-      cx, cy, scale, p.r1, -Math.PI / 2
-    );
+    const r1Point = pointAtRadius(cx, cy, scale, p.r1, -Math.PI * 0.25);
+    const r2Point = pointAtRadius(cx, cy, scale, p.r2, Math.PI * 0.25);
+    const rbPoint = pointAtRadius(cx, cy, scale, p.rb, -Math.PI / 2);
 
-    const r2Point = pointAtRadius(
-      cx, cy, scale, p.r2, -Math.PI / 2
-    );
-
-    const rbPoint = pointAtRadius(
-      cx, cy, scale, p.rb, -Math.PI / 2
-    );
-
-    ctx.save();
-    ctx.font = "10px system-ui, sans-serif";
-    ctx.textAlign = "left";
-
-    ctx.fillStyle = COLORS.initial;
-    ctx.fillText(
+    drawLabelBadge(
       `r₁ ${formatNumber(p.r1)} км`,
-      r1Point.x + 5,
-      r1Point.y + 12
+      r1Point.x + 6,
+      r1Point.y,
+      COLORS.initial,
+      "left"
     );
 
-    ctx.fillStyle = COLORS.target;
-    ctx.fillText(
+    drawLabelBadge(
       `r₂ ${formatNumber(p.r2)} км`,
-      r2Point.x + 5,
-      r2Point.y + 25
+      r2Point.x + 6,
+      r2Point.y + 4,
+      COLORS.target,
+      "left"
     );
 
-    ctx.fillStyle = COLORS.bielliptic;
-    ctx.fillText(
+    drawLabelBadge(
       `rᵦ ${formatNumber(p.rb)} км`,
-      rbPoint.x + 5,
-      rbPoint.y + 12
+      rbPoint.x,
+      rbPoint.y - 4,
+      COLORS.bielliptic,
+      "center"
     );
-
-    ctx.restore();
   }
 
   function drawOrbits(cx, cy, scale, p) {
@@ -589,7 +612,6 @@
     drawCircle(cx, cy, orbit2, COLORS.target + "b0", 1.3);
     ctx.restore();
 
-    // Если r1 и r2 совпадают, начальная и целевая орбиты совпадают.
     if (Math.abs(p.r1 - p.r2) < EPSILON) {
       drawCircle(cx, cy, orbit1, "#edf3ff88", 1);
     }
@@ -645,7 +667,6 @@
       COLORS.bielliptic, 2.1, 0.85
     );
 
-    // Доли времени на каждом из двух эллиптических участков.
     const firstFraction = result.time1 / result.time;
 
     let radius;
@@ -691,10 +712,13 @@
     ctx.lineWidth = 1;
     ctx.stroke();
 
+    const labelX = clamp(point.x + 10, 8, canvasWidth - 18);
+    const labelY = clamp(point.y - 8, 16, canvasHeight - 8);
+
     ctx.fillStyle = "#edf3ff";
-    ctx.font = "bold 10px system-ui, sans-serif";
+    ctx.font = "bold 11px system-ui, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(label, point.x + 10, point.y - 8);
+    ctx.fillText(label, labelX, labelY);
 
     ctx.restore();
   }
@@ -727,7 +751,6 @@
         simulation.bielliptic
       );
     } else {
-      // До запуска показываем обе возможные траектории.
       hohmannPoint = drawHohmannPath(
         cx, cy, scale, p, 0
       );
@@ -790,7 +813,7 @@
     elements.progressBar.style.width = "0%";
     elements.animationTime.textContent = "0,0 с";
     elements.start.disabled = true;
-    elements.reset.disabled = true;
+    elements.reset.disabled = false;
 
     elements.message.textContent =
       "Аппараты движутся по рассчитанным траекториям.";
@@ -863,7 +886,6 @@
   function finishSimulation() {
     const { hohmann, bielliptic, parameters } = simulation;
 
-    // При нулевом переходе аппарат уже находится на целевой орбите.
     const reachedHohmann = true;
     const reachedBielliptic = true;
 
@@ -1021,7 +1043,6 @@
 
   window.addEventListener("resize", resizeCanvas);
 
-  // Изменение ориентации и размеров контейнера тоже учитывается.
   if ("ResizeObserver" in window) {
     const observer = new ResizeObserver(() => {
       resizeCanvas();
