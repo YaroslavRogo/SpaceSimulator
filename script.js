@@ -376,31 +376,29 @@
     }
   }
 
+  // 3D-камера: орбиты лежат в плоскости z = 0, вид можно вращать.
+  const view = { yaw: -0.5, pitch: 1.0, spin: 0, dragging: false };
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   function worldSettings() {
-    const p = simulation
-      ? simulation.parameters
-      : getParameters();
-
-    const isCompact = canvasWidth < 460;
-    const topOffset = isCompact ? 14 : 6;
-    const cx = canvasWidth / 2;
-    const cy = canvasHeight / 2 + topOffset;
-
-    const maxRadius = Math.max(p.r1, p.r2, p.rb);
-    const padding = isCompact ? 26 : 32;
-    const availableRadius =
-      Math.max(10, Math.min(canvasWidth / 2 - padding, canvasHeight / 2 - padding - topOffset));
-
-    const scale = availableRadius / maxRadius;
-
-    return { cx, cy, scale, p, isCompact };
+    const p = simulation ? simulation.parameters : getParameters();
+    const maxR = Math.max(p.r1, p.r2, p.rb);
+    const scale = Math.max(10, canvasWidth / 2 - 34) / maxR;
+    return { cx: canvasWidth / 2, cy: canvasHeight / 2 + 8, scale, fov: canvasWidth * 2.2, p };
   }
 
-  function pointAtRadius(cx, cy, scale, radius, angle) {
-    return {
-      x: cx + Math.cos(angle) * radius * scale,
-      y: cy + Math.sin(angle) * radius * scale
-    };
+  // Точка (x, y, z в пикселях) -> экран с перспективой. d < 0 — ближе к камере.
+  function project3(w, x, y, z) {
+    const c = Math.cos(view.yaw), s = Math.sin(view.yaw);
+    const X = x * c - y * s, Y = x * s + y * c;
+    const sp = Math.sin(view.pitch), cp = Math.cos(view.pitch);
+    const depth = -(Y * cp + z * sp);
+    const k = w.fov / (w.fov + depth);
+    return { x: w.cx + X * k, y: w.cy + (Y * sp - z * cp) * k, d: depth, k };
+  }
+
+  function project(w, radius, angle) {
+    return project3(w, Math.cos(angle) * radius * w.scale, Math.sin(angle) * radius * w.scale, 0);
   }
 
   function ellipseRadius(periapsis, apoapsis, theta) {
@@ -412,132 +410,6 @@
       (periapsis + apoapsis);
 
     return semiLatusRectum / (1 + e * Math.cos(theta));
-  }
-
-  function drawEllipseSegment(
-    cx,
-    cy,
-    scale,
-    periapsis,
-    apoapsis,
-    startAngle,
-    endAngle,
-    color,
-    lineWidth,
-    alpha = 1
-  ) {
-    const steps = 220;
-
-    ctx.save();
-    ctx.beginPath();
-
-    for (let i = 0; i <= steps; i++) {
-      const fraction = i / steps;
-      const theta =
-        startAngle + (endAngle - startAngle) * fraction;
-
-      const radius = ellipseRadius(
-        periapsis, apoapsis, theta
-      );
-
-      const point = pointAtRadius(
-        cx, cy, scale, radius, theta
-      );
-
-      if (i === 0) {
-        ctx.moveTo(point.x, point.y);
-      } else {
-        ctx.lineTo(point.x, point.y);
-      }
-    }
-
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
-    ctx.lineCap = "round";
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawCircle(cx, cy, radius, color, lineWidth = 1) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
-    ctx.stroke();
-  }
-
-  function drawGrid() {
-    ctx.fillStyle = COLORS.background;
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-
-    for (const star of stars) {
-      ctx.beginPath();
-      ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(185, 211, 255, ${star.alpha})`;
-      ctx.fill();
-    }
-
-    ctx.strokeStyle = COLORS.grid;
-    ctx.lineWidth = 1;
-
-    const spacing = 40;
-
-    for (let x = 0; x < canvasWidth; x += spacing) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvasHeight);
-      ctx.stroke();
-    }
-
-    for (let y = 0; y < canvasHeight; y += spacing) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvasWidth, y);
-      ctx.stroke();
-    }
-  }
-
-  function drawEarth(cx, cy, scale, p) {
-    const earthRadius = Math.max(
-      5,
-      Math.min(12, scale * Math.min(p.r1, p.r2) * 0.24)
-    );
-
-    const gradient = ctx.createRadialGradient(
-      cx - earthRadius * 0.35,
-      cy - earthRadius * 0.4,
-      1,
-      cx,
-      cy,
-      earthRadius * 1.5
-    );
-
-    gradient.addColorStop(0, "#b7f1ff");
-    gradient.addColorStop(0.35, "#438cdb");
-    gradient.addColorStop(0.75, "#16447f");
-    gradient.addColorStop(1, "#0b1a38");
-
-    ctx.save();
-    ctx.shadowColor = "#54d8ff";
-    ctx.shadowBlur = 18;
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, earthRadius, 0, Math.PI * 2);
-    ctx.fillStyle = gradient;
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#6ec8ff88";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.restore();
-
-    ctx.fillStyle = COLORS.text;
-    ctx.font = "10px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("ЗЕМЛЯ", cx, cy + earthRadius + 14);
   }
 
   function drawLabelBadge(text, x, y, color, align = "left") {
@@ -569,200 +441,192 @@
     ctx.restore();
   }
 
-  function drawOrbitLabels(cx, cy, scale, p) {
-    const r1Point = pointAtRadius(cx, cy, scale, p.r1, -Math.PI * 0.25);
-    const r2Point = pointAtRadius(cx, cy, scale, p.r2, Math.PI * 0.25);
-    const rbPoint = pointAtRadius(cx, cy, scale, p.rb, -Math.PI / 2);
-
-    drawLabelBadge(
-      `r₁ ${formatNumber(p.r1)} км`,
-      r1Point.x + 6,
-      r1Point.y,
-      COLORS.initial,
-      "left"
-    );
-
-    drawLabelBadge(
-      `r₂ ${formatNumber(p.r2)} км`,
-      r2Point.x + 6,
-      r2Point.y + 4,
-      COLORS.target,
-      "left"
-    );
-
-    drawLabelBadge(
-      `rᵦ ${formatNumber(p.rb)} км`,
-      rbPoint.x,
-      rbPoint.y - 4,
-      COLORS.bielliptic,
-      "center"
-    );
+  function arcPoints(w, peri, apo, a0, a1) {
+    const pts = [];
+    for (let i = 0; i <= 90; i++) {
+      const t = a0 + (a1 - a0) * i / 90;
+      pts.push(project(w, ellipseRadius(peri, apo, t), t));
+    }
+    return pts;
   }
 
-  function drawOrbits(cx, cy, scale, p) {
-    const orbit1 = p.r1 * scale;
-    const orbit2 = p.r2 * scale;
-    const orbitB = p.rb * scale;
+  function circlePoints(w, r) {
+    const pts = [];
+    for (let i = 0; i <= 120; i++) pts.push(project(w, r, i / 120 * Math.PI * 2));
+    return pts;
+  }
 
-    drawCircle(cx, cy, orbitB, "#c08bff45", 1);
+  // Рисуем только дальнюю ("back") или ближнюю ("front") половину линии,
+  // чтобы Земля корректно перекрывала задние участки орбит.
+  function strokePath(points, color, width, alpha, side) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.globalAlpha = alpha * (side === "back" ? 0.5 : 1);
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      if (((a.d + b.d) / 2 > 0) !== (side === "back")) continue;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBackdrop() {
+    const W = canvasWidth, H = canvasHeight;
+    ctx.fillStyle = COLORS.background;
+    ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.7);
+    glow.addColorStop(0, "#14284f");
+    glow.addColorStop(1, "rgba(8,15,32,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    for (const s of stars) {
+      const x = (((s.x + view.yaw * 14 * s.radius) % W) + W) % W;
+      ctx.beginPath();
+      ctx.arc(x, s.y, s.radius, 0, 6.2832);
+      ctx.fillStyle = `rgba(185, 211, 255, ${s.alpha})`;
+      ctx.fill();
+    }
+  }
+
+  function drawEarth(w) {
+    const p = w.p;
+    const R = Math.max(5, Math.min(28, w.scale * Math.min(p.r1, p.r2) * 0.7));
+    const c = project3(w, 0, 0, 0);
+    const rr = R * c.k;
 
     ctx.save();
-    ctx.setLineDash([5, 6]);
-    drawCircle(cx, cy, orbit1, COLORS.initial + "b0", 1.3);
-    drawCircle(cx, cy, orbit2, COLORS.target + "b0", 1.3);
+    ctx.shadowColor = "#54d8ff";
+    ctx.shadowBlur = 20;
+    const g = ctx.createRadialGradient(c.x - rr * 0.4, c.y - rr * 0.45, rr * 0.1, c.x, c.y, rr);
+    g.addColorStop(0, "#b7f1ff");
+    g.addColorStop(0.35, "#438cdb");
+    g.addColorStop(0.8, "#16447f");
+    g.addColorStop(1, "#0b1a38");
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, rr, 0, 6.2832);
+    ctx.fillStyle = g;
+    ctx.fill();
     ctx.restore();
 
-    if (Math.abs(p.r1 - p.r2) < EPSILON) {
-      drawCircle(cx, cy, orbit1, "#edf3ff88", 1);
+    // Параллели и вращающиеся меридианы — видна только передняя полусфера.
+    const lines = [];
+    for (const lat of [-60, -30, 0, 30, 60]) {
+      const f = lat * Math.PI / 180, pts = [];
+      for (let i = 0; i <= 48; i++) {
+        const t = i / 48 * 6.2832;
+        pts.push(project3(w, Math.cos(t) * Math.cos(f) * R, Math.sin(t) * Math.cos(f) * R, Math.sin(f) * R));
+      }
+      lines.push(pts);
     }
-
-    drawOrbitLabels(cx, cy, scale, p);
-  }
-
-  function drawHohmannPath(cx, cy, scale, p, progress) {
-    if (Math.abs(p.r1 - p.r2) < EPSILON) {
-      return pointAtRadius(
-        cx, cy, scale, p.r1, 0
-      );
+    for (let m = 0; m < 6; m++) {
+      const t = view.spin + m * Math.PI / 3, pts = [];
+      for (let i = -12; i <= 12; i++) {
+        const f = i / 12 * Math.PI / 2;
+        pts.push(project3(w, Math.cos(t) * Math.cos(f) * R, Math.sin(t) * Math.cos(f) * R, Math.sin(f) * R));
+      }
+      lines.push(pts);
     }
-
-    const outward = p.r2 > p.r1;
-    const periapsis = Math.min(p.r1, p.r2);
-    const apoapsis = Math.max(p.r1, p.r2);
-
-    const start = outward ? 0 : Math.PI;
-    const end = outward ? Math.PI : Math.PI * 2;
-
-    drawEllipseSegment(
-      cx, cy, scale,
-      periapsis, apoapsis,
-      start, end,
-      COLORS.hohmann, 2.5, 0.85
-    );
-
-    const angle = start + (end - start) * progress;
-    const radius = ellipseRadius(
-      periapsis, apoapsis, angle
-    );
-
-    return pointAtRadius(
-      cx, cy, scale, radius, angle
-    );
-  }
-
-  function drawBiellipticPath(
-    cx, cy, scale, p, progress, result
-  ) {
-    drawEllipseSegment(
-      cx, cy, scale,
-      p.r1, p.rb,
-      0, Math.PI,
-      COLORS.bielliptic, 2.1, 0.85
-    );
-
-    drawEllipseSegment(
-      cx, cy, scale,
-      p.r2, p.rb,
-      Math.PI, Math.PI * 2,
-      COLORS.bielliptic, 2.1, 0.85
-    );
-
-    const firstFraction = result.time1 / result.time;
-
-    let radius;
-    let angle;
-
-    if (progress <= firstFraction) {
-      const local = firstFraction > 0
-        ? progress / firstFraction
-        : 1;
-
-      angle = Math.PI * clamp(local, 0, 1);
-      radius = ellipseRadius(p.r1, p.rb, angle);
-    } else {
-      const secondFraction = 1 - firstFraction;
-      const local = secondFraction > 0
-        ? (progress - firstFraction) / secondFraction
-        : 1;
-
-      angle = Math.PI + Math.PI * clamp(local, 0, 1);
-      radius = ellipseRadius(p.r2, p.rb, angle);
-    }
-
-    return pointAtRadius(
-      cx, cy, scale, radius, angle
-    );
-  }
-
-  function drawShip(point, color, label) {
     ctx.save();
-
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 15;
-
-    ctx.beginPath();
-    ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-    ctx.beginPath();
-    ctx.arc(point.x, point.y, 8, 0, Math.PI * 2);
-    ctx.strokeStyle = color + "88";
+    ctx.strokeStyle = "rgba(170, 230, 255, 0.3)";
     ctx.lineWidth = 1;
-    ctx.stroke();
+    for (const pts of lines) {
+      for (let i = 1; i < pts.length; i++) {
+        if ((pts[i].d + pts[i - 1].d) / 2 > c.d) continue;
+        ctx.beginPath();
+        ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+        ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
 
-    const labelX = clamp(point.x + 10, 8, canvasWidth - 18);
-    const labelY = clamp(point.y - 8, 16, canvasHeight - 8);
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("ЗЕМЛЯ", c.x, c.y + rr + 14);
+  }
 
+  function drawShip(pt, color, label) {
+    const r = 5.5 * pt.k;
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 16;
+    const g = ctx.createRadialGradient(pt.x - r * 0.35, pt.y - r * 0.4, 1, pt.x, pt.y, r * 1.2);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.45, color);
+    g.addColorStop(1, "#10172c");
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, r, 0, 6.2832);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
     ctx.fillStyle = "#edf3ff";
     ctx.font = "bold 11px system-ui, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(label, labelX, labelY);
+    ctx.fillText(label, clamp(pt.x + 10, 8, canvasWidth - 18), clamp(pt.y - 8, 16, canvasHeight - 8));
+  }
 
-    ctx.restore();
+  function drawOrbitLabels(w) {
+    const p = w.p;
+    const a = project(w, p.r1, -Math.PI * 0.25);
+    const b = project(w, p.r2, Math.PI * 0.25);
+    const c = project(w, p.rb, -Math.PI / 2);
+    drawLabelBadge(`r₁ ${formatNumber(p.r1)} км`, a.x + 6, a.y, COLORS.initial);
+    drawLabelBadge(`r₂ ${formatNumber(p.r2)} км`, b.x + 6, b.y + 4, COLORS.target);
+    drawLabelBadge(`rᵦ ${formatNumber(p.rb)} км`, c.x, c.y - 4, COLORS.bielliptic, "center");
   }
 
   function drawScene(progress = 0) {
-    if (canvasWidth <= 0 || canvasHeight <= 0) {
-      return;
+    if (canvasWidth <= 0 || canvasHeight <= 0) return;
+
+    const w = worldSettings(), p = w.p;
+    const bi = simulation ? simulation.bielliptic : calculateBielliptic(p.r1, p.r2, p.rb);
+    const same = Math.abs(p.r1 - p.r2) < EPSILON;
+    const pr = clamp(progress, 0, 1);
+
+    const lo = Math.min(p.r1, p.r2), hi = Math.max(p.r1, p.r2);
+    const hs = p.r2 > p.r1 ? 0 : Math.PI;
+    const ha = hs + Math.PI * pr;
+
+    const f1 = bi.time1 / bi.time;
+    const bAngle = pr <= f1
+      ? Math.PI * (f1 > 0 ? pr / f1 : 1)
+      : Math.PI + Math.PI * (pr - f1) / (1 - f1);
+    const bRadius = bAngle <= Math.PI
+      ? ellipseRadius(p.r1, p.rb, bAngle)
+      : ellipseRadius(p.r2, p.rb, bAngle);
+
+    const layers = [
+      [circlePoints(w, p.rb), COLORS.bielliptic, 1.2, 0.35],
+      [circlePoints(w, p.r1), COLORS.initial, 1.6, 0.75],
+      [circlePoints(w, p.r2), COLORS.target, 1.6, 0.75],
+      [arcPoints(w, p.r1, p.rb, 0, Math.PI), COLORS.bielliptic, 2, 0.3],
+      [arcPoints(w, p.r2, p.rb, Math.PI, 2 * Math.PI), COLORS.bielliptic, 2, 0.3]
+    ];
+    if (!same) layers.push([arcPoints(w, lo, hi, hs, hs + Math.PI), COLORS.hohmann, 2, 0.3]);
+    if (pr > 0) {
+      if (!same) layers.push([arcPoints(w, lo, hi, hs, ha), COLORS.hohmann, 3.4, 1]);
+      layers.push([arcPoints(w, p.r1, p.rb, 0, Math.min(bAngle, Math.PI)), COLORS.bielliptic, 3.4, 1]);
+      if (bAngle > Math.PI) layers.push([arcPoints(w, p.r2, p.rb, Math.PI, bAngle), COLORS.bielliptic, 3.4, 1]);
     }
 
-    drawGrid();
+    const ships = [
+      [same ? project(w, p.r1, 0) : project(w, ellipseRadius(lo, hi, ha), ha), COLORS.hohmann, "H"],
+      [project(w, bRadius, bAngle), COLORS.bielliptic, "B"]
+    ];
 
-    const { cx, cy, scale, p } = worldSettings();
-
-    drawOrbits(cx, cy, scale, p);
-    drawEarth(cx, cy, scale, p);
-
-    let hohmannPoint;
-    let biellipticPoint;
-
-    const hProgress = clamp(progress, 0, 1);
-    const bProgress = clamp(progress, 0, 1);
-
-    if (simulation) {
-      hohmannPoint = drawHohmannPath(
-        cx, cy, scale, p, hProgress
-      );
-
-      biellipticPoint = drawBiellipticPath(
-        cx, cy, scale, p, bProgress,
-        simulation.bielliptic
-      );
-    } else {
-      hohmannPoint = drawHohmannPath(
-        cx, cy, scale, p, 0
-      );
-
-      biellipticPoint = drawBiellipticPath(
-        cx, cy, scale, p, 0,
-        calculateBielliptic(p.r1, p.r2, p.rb)
-      );
-    }
-
-    drawShip(hohmannPoint, COLORS.hohmann, "H");
-    drawShip(biellipticPoint, COLORS.bielliptic, "B");
+    drawBackdrop();
+    layers.forEach(l => strokePath(...l, "back"));
+    ships.filter(s => s[0].d > 0).forEach(s => drawShip(...s));
+    drawEarth(w);
+    layers.forEach(l => strokePath(...l, "front"));
+    ships.filter(s => s[0].d <= 0).forEach(s => drawShip(...s));
+    drawOrbitLabels(w);
   }
 
   // ---------------------------------------------------------
@@ -821,6 +685,13 @@
     elements.caption.textContent = "ПЕРЕЛЁТ В ПРОЦЕССЕ";
     setStatus("ПЕРЕЛЁТ", "running");
 
+    const q = simulation.parameters;
+    document.getElementById("param-summary").textContent =
+      `r₁ ${formatNumber(q.r1)} · r₂ ${formatNumber(q.r2)} · rᵦ ${formatNumber(q.rb)} км`;
+    if (!(history.state && history.state.v === "result")) {
+      history.pushState({ v: "result" }, "", "#result");
+    }
+    showScreen("result");
     drawScene(0);
 
     animationFrame = requestAnimationFrame(animate);
@@ -1050,6 +921,78 @@
 
     observer.observe(elements.canvas);
   }
+
+  // ---------------------------------------------------------
+  // Две страницы: ввод данных -> результат
+  // ---------------------------------------------------------
+
+  const screens = {
+    input: document.getElementById("screen-input"),
+    result: document.getElementById("screen-result")
+  };
+
+  function showScreen(name) {
+    screens.input.hidden = name !== "input";
+    screens.result.hidden = name !== "result";
+    window.scrollTo(0, 0);
+    if (name === "result") resizeCanvas();
+  }
+
+  function goInput() {
+    stopAnimation();
+    simulation = null;
+    elements.results.hidden = true;
+    elements.start.disabled = false;
+    showScreen("input");
+  }
+
+  function backToInput() {
+    if (history.state && history.state.v === "result") history.back();
+    else goInput();
+  }
+
+  document.getElementById("back-btn").addEventListener("click", backToInput);
+  document.getElementById("edit-btn").addEventListener("click", backToInput);
+  document.getElementById("replay-btn").addEventListener("click", startSimulation);
+  window.addEventListener("popstate", goInput);
+
+  // ---------------------------------------------------------
+  // 3D: вращение вида пальцем / мышью и медленное авто-вращение
+  // ---------------------------------------------------------
+
+  let dragX = 0, dragY = 0, lastTick = 0;
+  const cv = elements.canvas;
+
+  cv.addEventListener("pointerdown", e => {
+    view.dragging = true;
+    dragX = e.clientX;
+    dragY = e.clientY;
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!view.dragging) return;
+    view.yaw += (e.clientX - dragX) * 0.01;
+    if (e.pointerType === "mouse") {
+      view.pitch = clamp(view.pitch + (e.clientY - dragY) * 0.008, 0.35, 1.45);
+    }
+    dragX = e.clientX;
+    dragY = e.clientY;
+  });
+  ["pointerup", "pointercancel"].forEach(t =>
+    cv.addEventListener(t, () => { view.dragging = false; })
+  );
+
+  function tick(ts) {
+    const dt = Math.min(ts - lastTick, 50);
+    lastTick = ts;
+    if (!screens.result.hidden) {
+      if (!view.dragging && !reduceMotion) view.yaw += dt * 0.00012;
+      if (!reduceMotion) view.spin += dt * 0.0004;
+      if (animationFrame === null) drawScene(currentProgress());
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
 
   updateRbConstraint();
   resizeCanvas();
