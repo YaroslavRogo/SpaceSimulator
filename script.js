@@ -972,9 +972,7 @@
   cv.addEventListener("pointermove", e => {
     if (!view.dragging) return;
     view.yaw += (e.clientX - dragX) * 0.01;
-    if (e.pointerType === "mouse") {
-      view.pitch = clamp(view.pitch + (e.clientY - dragY) * 0.008, 0.35, 1.45);
-    }
+    view.pitch = clamp(view.pitch + (e.clientY - dragY) * 0.008, 0.35, 1.45);
     dragX = e.clientX;
     dragY = e.clientY;
   });
