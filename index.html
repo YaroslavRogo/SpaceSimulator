@@ -11,6 +11,7 @@
 </head>
 <body>
   <main class="app">
+    <div id="screen-input" class="screen">
     <header class="header">
       <div class="brand-icon" aria-hidden="true">✦</div>
       <div>
@@ -28,11 +29,10 @@
       </p>
     </section>
 
-    <div class="workspace">
       <section class="panel controls-panel" aria-labelledby="controls-title">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">ШАГ 01</p>
+            <p class="eyebrow">ШАГ 1 ИЗ 2</p>
             <h2 id="controls-title">Параметры орбит</h2>
           </div>
           <span class="status-dot" aria-hidden="true"></span>
@@ -108,11 +108,17 @@
           Измени параметры и запусти перелёт.
         </p>
       </section>
+    </div>
 
+    <div id="screen-result" class="screen" hidden>
+      <div class="result-bar">
+        <button id="back-btn" class="button button-secondary" type="button">← Параметры</button>
+        <p id="param-summary" class="param-summary"></p>
+      </div>
       <section class="panel visualization-panel" aria-labelledby="visual-title">
         <div class="section-heading visual-heading">
           <div>
-            <p class="eyebrow">ШАГ 02</p>
+            <p class="eyebrow">ШАГ 2 ИЗ 2</p>
             <h2 id="visual-title">Карта перелётов</h2>
           </div>
           <span id="simulation-status" class="status-badge">ОЖИДАНИЕ</span>
@@ -130,6 +136,7 @@
           </div>
         </div>
 
+        <p class="field-hint canvas-hint">Потяните схему в сторону, чтобы повернуть 3D-вид.</p>
         <div class="legend">
           <div class="legend-item">
             <span class="legend-line orbit-line"></span>
@@ -159,13 +166,12 @@
           </div>
         </div>
       </section>
-    </div>
 
     <section id="results-panel" class="panel results-panel" hidden
              aria-labelledby="results-title" aria-live="polite">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">ШАГ 03</p>
+          <p class="eyebrow">ИТОГ</p>
           <h2 id="results-title">Результаты сравнения</h2>
         </div>
         <span class="result-icon" aria-hidden="true">✓</span>
@@ -240,6 +246,11 @@
         </div>
       </details>
     </section>
+      <div class="actions result-actions">
+        <button id="replay-btn" class="button button-primary" type="button">↺ Повторить перелёт</button>
+        <button id="edit-btn" class="button button-secondary" type="button">Изменить параметры</button>
+      </div>
+    </div>
 
     <footer class="footer">
       <p>Учебный симулятор · Ньютоновская двухтельная модель · Все расстояния — от центра Земли</p>
