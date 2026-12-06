@@ -849,7 +849,7 @@ input[type="number"] {
 .result-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 20px; }
 .canvas-hint { margin: 10px 0 0; text-align: center; }
 
-#orbit-canvas { cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+#orbit-canvas { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 #orbit-canvas:active { cursor: grabbing; }
 
 /* Глубина: слои теней, «толстые» кнопки, вдавленные поля */
