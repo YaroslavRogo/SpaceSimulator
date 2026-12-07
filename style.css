@@ -1006,3 +1006,6 @@ body { min-height: 0; }
   .live-stats { padding: 8px; }
 }
 @media (max-height: 620px) { .legend { display: none; } }
+
+/* Кнопка закрытия окна с формулами */
+.formula-close { position: sticky; top: 0; z-index: 1; width: 100%; min-height: 44px; margin-bottom: 8px; }
