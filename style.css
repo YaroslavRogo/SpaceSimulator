@@ -977,3 +977,32 @@ body { min-height: 0; }
   .formula-details { margin-top: 10px; }
   .formula-details summary { padding: 10px 12px; }
 }
+
+/* ===== Невысокие экраны телефонов: всё без внутренней прокрутки ===== */
+@media (max-height: 760px) {
+  .header .eyebrow, .subtitle, .section-heading .eyebrow, .field-hint { display: none; }
+  .header { margin-bottom: 6px; }
+  .section-heading { margin-bottom: 8px; }
+  .parameter { margin-bottom: 8px; }
+  input[type="range"] { height: 34px; }
+  input[type="number"] { min-height: 40px; }
+  #screen-input .actions { grid-template-columns: 2fr 1fr; }
+  #screen-input .button { min-height: 46px; }
+  .metric { padding: 5px 0; }
+  .metric small { display: none; }
+  #screen-result .results-panel { padding: 10px; }
+  .result-icon { width: 30px; height: 30px; }
+}
+@media (max-height: 620px) {
+  .header, .range-labels { display: none; }
+  .result-footer, .comparison p:not(.overall-verdict) { display: none; }
+}
+
+/* Страница 2: порядок блоков и компактность */
+#screen-sim .visualization-panel { order: 0; }
+@media (max-height: 760px) {
+  .canvas-overlay, .canvas-hint { display: none; }
+  .legend { padding: 4px 2px; gap: 4px 12px; }
+  .live-stats { padding: 8px; }
+}
+@media (max-height: 620px) { .legend { display: none; } }
