@@ -923,9 +923,11 @@
     result: document.getElementById("screen-result")
   };
   const tabs = document.querySelectorAll(".tab");
+  const formula = document.querySelector(".formula-details");
 
   function showScreen(name, push = true) {
     for (const key in screens) screens[key].hidden = key !== name;
+    formula.open = false;
     tabs.forEach(t => {
       const on = t.dataset.screen === name;
       t.classList.toggle("active", on);
@@ -944,6 +946,15 @@
   window.addEventListener("popstate", e =>
     showScreen(e.state && e.state.v ? e.state.v : "input", false)
   );
+  formula.querySelector(".formula-close").addEventListener("click", () => {
+    formula.open = false;
+  });
+  document.addEventListener("pointerdown", e => {
+    if (formula.open && !formula.contains(e.target)) formula.open = false;
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") formula.open = false;
+  });
   history.replaceState({ v: "input" }, "");
   showScreen("input", false);
 
