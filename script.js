@@ -383,7 +383,7 @@
   function worldSettings() {
     const p = simulation ? simulation.parameters : getParameters();
     const maxR = Math.max(p.r1, p.r2, p.rb);
-    const scale = Math.max(10, canvasWidth / 2 - 34) / maxR;
+    const scale = Math.max(10, Math.min(canvasWidth / 2 - 34, (canvasHeight / 2 - 30) / 0.9)) / maxR;
     return { cx: canvasWidth / 2, cy: canvasHeight / 2 + 8, scale, fov: canvasWidth * 2.2, p };
   }
 
@@ -688,10 +688,7 @@
     const q = simulation.parameters;
     document.getElementById("param-summary").textContent =
       `r₁ ${formatNumber(q.r1)} · r₂ ${formatNumber(q.r2)} · rᵦ ${formatNumber(q.rb)} км`;
-    if (!(history.state && history.state.v === "result")) {
-      history.pushState({ v: "result" }, "", "#result");
-    }
-    showScreen("result");
+    showScreen("sim");
     drawScene(0);
 
     animationFrame = requestAnimationFrame(animate);
@@ -845,12 +842,6 @@
     document.getElementById("overall-verdict").textContent = overall;
 
     elements.results.hidden = false;
-    elements.results.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-      block: "start"
-    });
 
     elements.start.disabled = false;
     elements.reset.disabled = false;
@@ -928,33 +919,33 @@
 
   const screens = {
     input: document.getElementById("screen-input"),
+    sim: document.getElementById("screen-sim"),
     result: document.getElementById("screen-result")
   };
+  const tabs = document.querySelectorAll(".tab");
 
-  function showScreen(name) {
-    screens.input.hidden = name !== "input";
-    screens.result.hidden = name !== "result";
-    window.scrollTo(0, 0);
-    if (name === "result") resizeCanvas();
+  function showScreen(name, push = true) {
+    for (const key in screens) screens[key].hidden = key !== name;
+    tabs.forEach(t => {
+      const on = t.dataset.screen === name;
+      t.classList.toggle("active", on);
+      if (on) t.setAttribute("aria-current", "page");
+      else t.removeAttribute("aria-current");
+    });
+    if (push && !(history.state && history.state.v === name)) {
+      history.pushState({ v: name }, "", "#" + name);
+    }
+    if (name === "sim") resizeCanvas();
   }
 
-  function goInput() {
-    stopAnimation();
-    simulation = null;
-    elements.results.hidden = true;
-    elements.start.disabled = false;
-    showScreen("input");
-  }
-
-  function backToInput() {
-    if (history.state && history.state.v === "result") history.back();
-    else goInput();
-  }
-
-  document.getElementById("back-btn").addEventListener("click", backToInput);
-  document.getElementById("edit-btn").addEventListener("click", backToInput);
+  tabs.forEach(t => t.addEventListener("click", () => showScreen(t.dataset.screen)));
   document.getElementById("replay-btn").addEventListener("click", startSimulation);
-  window.addEventListener("popstate", goInput);
+  document.getElementById("to-result-btn").addEventListener("click", () => showScreen("result"));
+  window.addEventListener("popstate", e =>
+    showScreen(e.state && e.state.v ? e.state.v : "input", false)
+  );
+  history.replaceState({ v: "input" }, "");
+  showScreen("input", false);
 
   // ---------------------------------------------------------
   // 3D: вращение вида пальцем / мышью и медленное авто-вращение
@@ -983,7 +974,7 @@
   function tick(ts) {
     const dt = Math.min(ts - lastTick, 50);
     lastTick = ts;
-    if (!screens.result.hidden) {
+    if (!screens.sim.hidden) {
       if (!view.dragging && !reduceMotion) view.yaw += dt * 0.00012;
       if (!reduceMotion) view.spin += dt * 0.0004;
       if (animationFrame === null) drawScene(currentProgress());
