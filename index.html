@@ -237,18 +237,7 @@
         <p id="overall-verdict" class="overall-verdict">—</p>
       </div>
 
-      <details class="formula-details">
-        <summary>Как выполняются расчёты?</summary>
-        <div class="formula-content">
-          <button type="button" class="button button-secondary formula-close">✕ Закрыть</button>
-          <p><strong>Круговая орбита:</strong> v = √(μ/r).</p>
-          <p><strong>Эллиптическая орбита:</strong> v = √(μ(2/r − 1/a)), где a — большая полуось.</p>
-          <p><strong>Переход Хомана:</strong> сумма модулей двух импульсов между круговыми орбитами.</p>
-          <p><strong>Биоэллиптика:</strong> сумма трёх импульсов на эллипсах с большими полуосями (r₁+rᵦ)/2 и (r₂+rᵦ)/2.</p>
-          <p><strong>Время:</strong> половина периода каждого переходного эллипса, T/2 = π√(a³/μ).</p>
-          <p>Расход топлива напрямую не моделируется: меньшее ΔV означает меньшую требуемую суммарную характеристическую скорость при идеальных импульсах.</p>
-        </div>
-      </details>
+      <button id="formula-open" class="button button-secondary formula-open" type="button">Как выполняются расчёты?</button>
     </section>
       <p class="results-empty panel">Итог появится после перелёта. Задайте параметры и запустите симуляцию.</p>
     </div>
@@ -258,6 +247,25 @@
       <button class="tab" data-screen="sim" type="button"><b>2</b> Перелёт</button>
       <button class="tab" data-screen="result" type="button"><b>3</b> Итог</button>
     </nav>
+
+    <div id="formula-modal" class="modal" hidden>
+      <button class="modal-backdrop" type="button" aria-label="Закрыть"></button>
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="formula-title">
+        <div class="modal-head">
+          <h3 id="formula-title">Как выполняются расчёты</h3>
+          <button class="modal-close" type="button" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="modal-body">
+          <p><strong>Круговая орбита:</strong> v = √(μ/r).</p>
+          <p><strong>Эллиптическая орбита:</strong> v = √(μ(2/r − 1/a)), где a — большая полуось.</p>
+          <p><strong>Переход Хомана:</strong> сумма модулей двух импульсов между круговыми орбитами.</p>
+          <p><strong>Биоэллиптика:</strong> сумма трёх импульсов на эллипсах с большими полуосями (r₁+rᵦ)/2 и (r₂+rᵦ)/2.</p>
+          <p><strong>Время:</strong> половина периода каждого переходного эллипса, T/2 = π√(a³/μ).</p>
+          <p>Расход топлива напрямую не моделируется: меньшее ΔV означает меньшую требуемую суммарную характеристическую скорость при идеальных импульсах.</p>
+        </div>
+        <button class="button button-primary modal-done" type="button">Понятно</button>
+      </div>
+    </div>
 
     <footer class="footer">
       <p>Учебный симулятор · Ньютоновская двухтельная модель · Все расстояния — от центра Земли</p>
