@@ -923,11 +923,11 @@
     result: document.getElementById("screen-result")
   };
   const tabs = document.querySelectorAll(".tab");
-  const formula = document.querySelector(".formula-details");
+  const modal = document.getElementById("formula-modal");
 
   function showScreen(name, push = true) {
     for (const key in screens) screens[key].hidden = key !== name;
-    formula.open = false;
+    modal.hidden = true;
     tabs.forEach(t => {
       const on = t.dataset.screen === name;
       t.classList.toggle("active", on);
@@ -946,14 +946,14 @@
   window.addEventListener("popstate", e =>
     showScreen(e.state && e.state.v ? e.state.v : "input", false)
   );
-  formula.querySelector(".formula-close").addEventListener("click", () => {
-    formula.open = false;
+  document.getElementById("formula-open").addEventListener("click", () => {
+    modal.hidden = false;
   });
-  document.addEventListener("pointerdown", e => {
-    if (formula.open && !formula.contains(e.target)) formula.open = false;
-  });
+  modal.querySelectorAll(".modal-backdrop, .modal-close, .modal-done").forEach(b =>
+    b.addEventListener("click", () => { modal.hidden = true; })
+  );
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") formula.open = false;
+    if (e.key === "Escape") modal.hidden = true;
   });
   history.replaceState({ v: "input" }, "");
   showScreen("input", false);
