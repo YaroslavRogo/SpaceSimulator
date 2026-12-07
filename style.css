@@ -905,3 +905,75 @@ input[type="range"]::-moz-range-thumb { background: radial-gradient(circle at 35
 @media (prefers-reduced-motion: reduce) {
   .screen, .result-card { animation: none !important; }
 }
+
+/* ===== Три страницы без прокрутки + нижняя навигация ===== */
+html, body { height: 100%; overflow: hidden; }
+body { min-height: 0; }
+.app { display: flex; flex-direction: column; height: 100dvh; gap: 8px; }
+.screen { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+.footer, .intro { display: none; }
+.header { margin-bottom: 10px; }
+
+.tabbar { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 0 2px; }
+.tab {
+  min-height: 48px; border: 1px solid #344663; border-radius: 12px; color: #c4d0e5;
+  background: #172238; font-weight: 700; font-size: 13px; cursor: pointer;
+  box-shadow: 0 4px 0 #0c1424; transition: transform 0.12s, box-shadow 0.12s;
+}
+.tab b { margin-right: 4px; color: var(--cyan); }
+.tab:active { transform: translateY(3px); box-shadow: 0 1px 0 #0c1424; }
+.tab.active { color: #06101d; border-color: transparent; background: linear-gradient(100deg, #65e1ff, #72b8ff); box-shadow: 0 4px 0 #2d7aa0; }
+.tab.active b { color: #06101d; }
+
+/* Страница 1 */
+#screen-input .controls-panel { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.parameter { margin-bottom: 12px; }
+.parameter-heading { margin-bottom: 2px; }
+.section-heading { margin-bottom: 12px; }
+@media (max-height: 820px) { .physics-note { display: none; } }
+
+/* Страница 2: схема занимает всё свободное место */
+.param-summary { margin: 0 0 8px; text-align: center; }
+#screen-sim .visualization-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 12px; }
+#screen-sim .visual-heading { margin-bottom: 8px; }
+#screen-sim .visual-heading .eyebrow { display: none; }
+#screen-sim .canvas-wrap { flex: 1 1 auto; min-height: 0; }
+#screen-sim #orbit-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.canvas-hint { margin: 6px 0 0; font-size: 10px; }
+.legend { padding: 8px 2px; gap: 6px 14px; }
+.live-stats { padding: 10px; }
+.progress-track { margin: 6px 0; }
+#screen-sim .result-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+#screen-sim .button { min-height: 44px; }
+
+/* Страница 3 */
+#screen-result .results-panel { flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 0; padding: 14px; }
+#screen-result .section-heading { margin-bottom: 10px; }
+.results-empty { display: none; margin: 0; color: var(--muted); text-align: center; }
+.results-panel[hidden] + .results-empty { display: block; }
+.formula-details[open] .formula-content {
+  position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom));
+  max-height: 55dvh; overflow: auto; padding: 14px; z-index: 20;
+  border: 1px solid #35516b; border-radius: 12px; background: #0e1729; box-shadow: 0 20px 50px #000c;
+}
+
+@media (max-width: 540px) {
+  #screen-input .actions { position: static; margin: 0; padding: 0; background: none; }
+  .parameter-inputs { grid-template-columns: minmax(0, 1fr) 104px; gap: 10px; }
+  .parameter-inputs input[type="number"] { text-align: right; }
+  #screen-sim .result-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .result-card { padding: 10px; }
+  .result-card-heading { margin-bottom: 6px; }
+  .result-card-heading h3 { font-size: 13px; }
+  .result-description { display: none; }
+  .metric { padding: 7px 0; }
+  .metric strong { margin: 2px 0; font-size: 16px; }
+  .metric span, .metric small { font-size: 10px; }
+  .result-footer { padding: 6px 8px; font-size: 10px; }
+  .comparison { padding: 10px; margin-top: 10px; }
+  .comparison h3 { display: none; }
+  .comparison p { margin: 4px 0; font-size: 11.5px; line-height: 1.5; }
+  .formula-details { margin-top: 10px; }
+  .formula-details summary { padding: 10px 12px; }
+}
