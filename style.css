@@ -1009,3 +1009,24 @@ body { min-height: 0; }
 
 /* Кнопка закрытия окна с формулами */
 .formula-close { position: sticky; top: 0; z-index: 1; width: 100%; min-height: 44px; margin-bottom: 8px; }
+
+/* Окно с формулами: отдельный слой поверх всего приложения */
+.formula-open { width: 100%; min-height: 44px; margin-top: 10px; }
+.modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+.modal-backdrop { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: #02060fcc; cursor: pointer; }
+.modal-sheet {
+  position: relative; display: flex; flex-direction: column; width: min(560px, 100%);
+  max-height: calc(100dvh - 48px); padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 1px solid #35516b; border-radius: 18px 18px 0 0; background: #0e1729; box-shadow: 0 -20px 50px #000c;
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.modal-head h3 { margin: 0; font-size: 17px; }
+.modal-close {
+  flex: 0 0 auto; width: 48px; height: 48px; border: 1px solid #344663; border-radius: 12px;
+  color: var(--text); background: #172238; font-size: 18px; cursor: pointer;
+}
+.modal-body { min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
+.modal-body p { margin: 10px 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.modal-body strong { color: #dce8fb; }
+.modal-done { width: 100%; }
+@media (min-width: 700px) { .modal { align-items: center; } .modal-sheet { border-radius: 18px; } }
